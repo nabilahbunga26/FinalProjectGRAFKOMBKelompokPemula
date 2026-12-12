@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
+  <defs>
+    <linearGradient id="eg-sky-tile" x1="4" y1="2" x2="44" y2="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+  </defs>
+  <rect width="48" height="48" rx="12" fill="url(#eg-sky-tile)"/>
+  <!-- Clean white mortarboard cap -->
+  <path d="M24 9.5L38 16L24 22.5L10 16L24 9.5Z" fill="#ffffff"/>
+  <path d="M16.5 20V24.2C16.5 26.2 19.8 27.7 24 27.7C28.2 27.7 31.5 26.2 31.5 24.2V20L24 23.4L16.5 20Z" fill="#e0f2fe"/>
+  <path d="M35.5 17.2V23.2" stroke="#facc15" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="35.5" cy="24" r="1.7" fill="#facc15"/>
+  <!-- Golden yellow 3-node knowledge graph arc -->
+  <path d="M12.5 36L24 31.2L35.5 36" stroke="#fef08a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="12.5" cy="36" r="2.9" fill="#facc15" stroke="#ffffff" stroke-width="1.1"/>
+  <circle cx="24" cy="31.2" r="3.3" fill="#ffffff" stroke="#facc15" stroke-width="1.4"/>
+  <circle cx="35.5" cy="36" r="2.9" fill="#facc15" stroke="#ffffff" stroke-width="1.1"/>
+</svg>

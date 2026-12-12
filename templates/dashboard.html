@@ -1,0 +1,384 @@
+{% extends 'base.html' %}
+{% block title %}Ringkasan | EduGraph Jatim{% endblock %}
+{% block crumb %}Ringkasan{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/markercluster/MarkerCluster.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/markercluster/MarkerCluster.Default.css') }}">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+{% endblock %}
+{% block content %}
+<div class="page-heading dashboard-heading">
+  <div class="dashboard-heading-copy"><div class="eyebrow"><span class="eyebrow-line"></span> EDUGRAPH · LAYANAN MENENGAH</div><h1>Peta sekolah<br><em>Jawa Timur</em></h1><p class="heading-copy">Sebaran SMA dan SMK, beban murid per sekolah, serta struktur penyedia layanan di 38 kabupaten/kota.</p><div class="dashboard-source-line"><span><i class="bi bi-database"></i> {{ 'GeoPortal Dapodik' if dataset_mode == 'geoportal' else 'GeoPortal + Data Induk PTK' }}</span><span><i class="bi bi-calendar3"></i> {{ 'Snapshot ' ~ map_accessed_on if dataset_mode == 'geoportal' else summary.period }}</span><span><i class="bi bi-geo-alt"></i> {{ summary.regions }} wilayah dalam filter</span></div></div>
+  <form id="dashboard-filter-form" class="filter-bar dashboard-filters" method="get" action="{{ url_for('dashboard') }}">
+    <label for="level-filter">Jenjang</label><select id="level-filter" name="jenjang" onchange="this.form.submit()"><option value="SMA" {{ 'selected' if level == 'SMA' else '' }}>SMA</option><option value="SMK" {{ 'selected' if level == 'SMK' else '' }}>SMK</option></select>
+    <label for="metric-filter">Indikator</label><select id="metric-filter" name="metrik" onchange="this.form.submit()"><option value="murid_per_sekolah" {{ 'selected' if metric == 'murid_per_sekolah' else '' }}>Murid / sekolah</option>{% if summary.teacher_data_available %}<option value="murid_per_guru" {{ 'selected' if metric == 'murid_per_guru' else '' }}>Murid / guru</option>{% endif %}</select>
+    <label for="status-filter">Status</label><select id="status-filter" name="status" onchange="this.form.submit()"><option value="Semua" {{ 'selected' if status == 'Semua' else '' }}>Semua</option><option value="Negeri" {{ 'selected' if status == 'Negeri' else '' }}>Negeri</option><option value="Swasta" {{ 'selected' if status == 'Swasta' else '' }}>Swasta</option></select>
+    <label for="region-filter">Wilayah</label><select id="region-filter" name="wilayah" onchange="this.form.submit()"><option value="">Semua wilayah</option>{% for item in region_options %}<option value="{{ item }}" {{ 'selected' if region == item else '' }}>{{ item }}</option>{% endfor %}</select>
+    {% if status != 'Semua' or region %}<a class="dashboard-reset" href="{{ url_for('dashboard', jenjang=level, metrik=metric) }}"><i class="bi bi-arrow-counterclockwise"></i> Reset filter</a>{% endif %}
+    <div class="filter-threshold-row">
+      <label for="threshold-input" class="threshold-label"><i class="bi bi-funnel"></i> Ambang murid/sekolah &gt;</label>
+      <input id="threshold-input" type="number" min="0" max="9999" placeholder="Contoh: 300" class="threshold-input" value="">
+      <button id="threshold-clear" class="threshold-clear" type="button" title="Hapus ambang" hidden><i class="bi bi-x"></i></button>
+    </div>
+  </form>
+</div>
+
+<div id="section-metrics" class="metric-grid">
+  <article class="metric-card metric-primary"><div class="metric-top"><span>CAKUPAN WILAYAH</span><i class="bi bi-geo-alt"></i></div><div class="metric-value">{{ summary.regions }}<small> / 38</small></div><div class="metric-note">Kabupaten dan kota · {{ level }}</div><div class="metric-spark spark-green"></div></article>
+  <article class="metric-card"><div class="metric-top"><span>{{ 'LOKASI SEKOLAH' if dataset_mode == 'geoportal' else 'SEKOLAH TERCATAT' }}</span><i class="bi bi-buildings"></i></div><div class="metric-value">{{ summary.schools|number }}</div><div class="metric-note">{{ 'Negeri + swasta' if status == 'Semua' else status }} · {{ level }}</div><div class="metric-icon icon-coral"><i class="bi bi-buildings"></i></div></article>
+  <article class="metric-card"><div class="metric-top"><span>PESERTA DIDIK</span><i class="bi bi-people"></i></div><div class="metric-value">{{ summary.pupils|number }}</div><div class="metric-note">{{ 'Semua status' if status == 'Semua' else status }} · {{ level }}</div><div class="metric-icon icon-yellow"><i class="bi bi-people"></i></div></article>
+  {% if summary.teacher_data_available %}<article class="metric-card"><div class="metric-top"><span>KANDIDAT TINJAUAN</span><i class="bi bi-signpost-split"></i></div><div class="metric-value">{{ summary.priority_count }}<small> wilayah</small></div><div class="metric-note">Kedua rasio di atas pembanding</div><div class="metric-icon icon-blue"><i class="bi bi-signpost-split"></i></div></article>
+  {% else %}  <article class="metric-card"><div class="metric-top"><span>MURID / SEKOLAH</span><i class="bi bi-bar-chart-line"></i></div><div class="metric-value">{{ summary.pupils_per_school|decimal }}</div><div class="metric-note">Rata-rata tertimbang · {{ region or 'Provinsi' }} · {{ status }}</div><div class="metric-icon icon-blue"><i class="bi bi-bar-chart-line"></i></div></article>{% endif %}
+</div>
+
+<section id="section-level" class="panel level-comparison-panel">
+  <div class="panel-heading"><div><div class="eyebrow">PERBANDINGAN JENJANG</div><h2>Ringkasan SMA dan SMK</h2></div><span class="small-muted">{{ 'GeoPortal' if dataset_mode == 'geoportal' else 'Dataset aktif' }} · {{ status }}{% if region %} · {{ region }}{% else %} · semua wilayah{% endif %}</span></div>
+  <div class="level-comparison-grid">
+    {% for item in level_comparison %}<a class="level-comparison-item {{ 'level-selected' if item.level == level else '' }}" href="{{ url_for('dashboard', jenjang=item.level, metrik='murid_per_sekolah', status=status, wilayah=region) }}"><div class="level-comparison-title"><strong>{{ item.level }}</strong><span>{{ item.regions }} wilayah</span></div><div class="level-comparison-metrics"><div><strong>{{ item.schools|number }}</strong><span>lokasi sekolah</span></div><div><strong>{{ item.pupils|number }}</strong><span>murid tercatat</span></div><div><strong>{{ item.pupils_per_school|decimal }}</strong><span>murid / sekolah</span></div></div><div class="level-ratio-track"><span style="width: {{ item.ratio_scale_pct }}%"></span></div><small class="level-ratio-note">Rasio relatif antarjenjang · klik untuk melihat {{ item.level }}</small></a>{% endfor %}
+  </div>
+</section>
+
+<div id="section-chart" class="content-grid">
+  <section class="panel chart-panel">
+    <div class="panel-heading"><div><div class="eyebrow">PERBANDINGAN WILAYAH</div><h2>{{ metric_label }} tertinggi</h2></div><a class="text-action" href="{{ url_for('queries', id=1 if metric == 'murid_per_sekolah' and level == 'SMA' else 2 if metric == 'murid_per_sekolah' else 3 if level == 'SMA' else 4) }}">Buka kueri <i class="bi bi-arrow-up-right"></i></a></div>
+    <div class="chart-wrap"><canvas id="rankingChart" aria-label="Grafik perbandingan rasio antarwilayah"></canvas></div>
+    <div class="chart-legend"><span><i class="legend-dot"></i>Rasio {{ metric_label|lower }}</span><span><i class="legend-line"></i>{{ 'Rata-rata GeoPortal' if dataset_mode == 'geoportal' else 'Pembanding provinsi' }} {{ summary.benchmarks[metric]|decimal }}</span></div>
+  </section>
+  {% if summary.teacher_data_available %}
+  <section class="panel priority-panel">
+    <div class="panel-heading"><div><div class="eyebrow">PENALARAN BERBASIS ATURAN</div><h2>Kandidat tinjauan</h2></div><span class="rule-tag">RULE 01</span></div>
+    <div class="rule-callout"><span class="rule-symbol"><i class="bi bi-diagram-2"></i></span><div><strong>Dua indikator melampaui acuan</strong><p>Murid per sekolah <b>dan</b> murid per guru di atas rasio agregat provinsi {{ level }}.</p></div></div>
+    <div class="priority-list">
+      {% set priority_rows = analyzed[analyzed['kategori'] == 'Prioritas tinjauan'].sort_values('murid_per_sekolah', ascending=False).head(4) %}
+      {% for row in priority_rows.iterrows() %}{% set item = row[1] %}<div class="priority-row"><span class="priority-rank">0{{ loop.index }}</span><div class="priority-name">{{ item['nama_wilayah'] }}<small>{{ item['alasan'] }}</small></div><strong>{{ item['murid_per_sekolah']|decimal }}<small> murid/sekolah</small></strong></div>{% else %}<div class="empty-state">Belum ada wilayah dengan dua indikator di atas pembanding.</div>{% endfor %}
+    </div>
+    <a class="panel-bottom-link" href="{{ url_for('queries', id=5 if level == 'SMA' else 6) }}">Lihat hasil penalaran <i class="bi bi-arrow-right"></i></a>
+  </section>
+  {% else %}
+  <section class="panel priority-panel composition-panel">
+    <div class="panel-heading"><div><div class="eyebrow">STRUKTUR PENYEDIA</div><h2>Komposisi layanan {{ level }}</h2><p class="panel-subtitle">Semua status · {{ composition_summary.regions }} wilayah{% if region %} · {{ region }}{% endif %}</p></div><span class="rule-tag">{{ 'GEOPORTAL' if dataset_mode == 'geoportal' else 'DATA AKTIF' }}</span></div>
+    <div class="composition-block"><div class="composition-heading"><span>Lokasi sekolah</span><strong>{{ composition_summary.public_school_pct|decimal }}% negeri</strong></div><div class="composition-bar"><span class="composition-public" style="width: {{ composition_summary.public_school_pct }}%"></span><span class="composition-private" style="width: {{ composition_summary.private_school_pct }}%"></span></div><div class="composition-detail"><span>{{ composition_summary.public_schools|number }} negeri</span><span>{{ composition_summary.private_schools|number }} swasta</span></div></div>
+    <div class="composition-block"><div class="composition-heading"><span>Murid tercatat</span><strong>{{ composition_summary.public_pupil_pct|decimal }}% negeri</strong></div><div class="composition-bar"><span class="composition-public" style="width: {{ composition_summary.public_pupil_pct }}%"></span><span class="composition-private" style="width: {{ composition_summary.private_pupil_pct }}%"></span></div><div class="composition-detail"><span>{{ composition_summary.public_pupils|number }} negeri</span><span>{{ composition_summary.private_pupils|number }} swasta</span></div></div>
+    <div class="data-limit-note"><i class="bi bi-info-circle"></i><span>{% if dataset_mode == 'geoportal' %}Jumlah guru tidak tersedia di GeoPortal bawaan. Aktifkan CSV yang memuat jumlah guru dari Data Induk PTK Kemendikdasmen untuk menghitung rasio murid/guru.{% else %}Data jumlah guru belum tersedia dalam CSV aktif; rasio murid/guru dan klasifikasi dua indikator belum dapat dihitung.{% endif %}</span></div>
+    <a class="panel-bottom-link" href="{{ url_for('queries', id=7 if level == 'SMA' else 8) }}">Lihat komposisi per wilayah <i class="bi bi-arrow-right"></i></a>
+  </section>
+  {% endif %}
+</div>
+
+<section id="section-compare" class="panel comparison-panel">
+  <div class="panel-heading"><div><div class="eyebrow">BANDINGKAN WILAYAH</div><h2>Dua wilayah, satu tampilan</h2><p class="panel-subtitle">Bandingkan jumlah sekolah, murid, rasio, dan komposisi negeri-swasta.</p></div><span class="rule-tag">SEMUA STATUS</span></div>
+  <form class="comparison-form" method="get" action="{{ url_for('dashboard') }}">
+    <input type="hidden" name="jenjang" value="{{ level }}"><input type="hidden" name="metrik" value="{{ metric }}"><input type="hidden" name="status" value="{{ status }}"><input type="hidden" name="wilayah" value="{{ region }}">
+    <label for="compare-a"><span>Wilayah pertama</span><select id="compare-a" name="banding_a">{% for item in comparison_options %}<option value="{{ item }}" {{ 'selected' if item == compare_a else '' }}>{{ item }}</option>{% endfor %}</select></label>
+    <span class="comparison-vs">VS</span>
+    <label for="compare-b"><span>Wilayah kedua</span><select id="compare-b" name="banding_b">{% for item in comparison_options %}<option value="{{ item }}" {{ 'selected' if item == compare_b else '' }}>{{ item }}</option>{% endfor %}</select></label>
+    <button class="button-primary comparison-submit" type="submit"><i class="bi bi-arrow-left-right"></i> Bandingkan</button>
+  </form>
+  {% if comparison|length == 2 %}
+  <div class="comparison-cards">
+    {% for item in comparison %}<article class="comparison-card"><div class="comparison-card-head"><span class="comparison-index">0{{ loop.index }}</span><h3>{{ item.nama_wilayah }}</h3></div><div class="comparison-primary"><div><strong>{{ item.jumlah_murid_total|number }}</strong><span>murid tercatat</span></div><div><strong>{{ item.jumlah_sekolah_total|number }}</strong><span>sekolah</span></div><div><strong>{{ item.murid_per_sekolah|decimal }}</strong><span>murid / sekolah</span></div></div><div class="comparison-composition"><div class="composition-heading"><span>Sekolah negeri · swasta</span><strong>{{ item.porsi_sekolah_swasta_pct|decimal }}% swasta</strong></div><div class="composition-bar"><span class="composition-public" style="width: {{ 100 - item.porsi_sekolah_swasta_pct }}%"></span><span class="composition-private" style="width: {{ item.porsi_sekolah_swasta_pct }}%"></span></div><div class="composition-detail"><span>{{ item.jumlah_sekolah_negeri|number }} negeri</span><span>{{ item.jumlah_sekolah_swasta|number }} swasta</span></div></div></article>{% endfor %}
+  </div>
+  <div class="comparison-delta"><i class="bi bi-lightning-charge"></i><span>Selisih <b>{{ (comparison[0].jumlah_murid_total - comparison[1].jumlah_murid_total)|number }}</b> murid · <b>{{ (comparison[0].jumlah_sekolah_total - comparison[1].jumlah_sekolah_total)|number }}</b> sekolah · <b>{{ (comparison[0].murid_per_sekolah - comparison[1].murid_per_sekolah)|decimal }}</b> murid/sekolah</span></div>
+  {% else %}<div class="empty-state">Pilih dua wilayah berbeda untuk memulai perbandingan.</div>{% endif %}
+  <p class="comparison-note"><i class="bi bi-info-circle"></i>Perbandingan selalu memakai semua status negeri dan swasta; filter status di atas tidak mengubah panel ini.</p>
+</section>
+
+<section id="section-insight" class="panel insight-panel">
+  <div class="panel-heading"><div><div class="eyebrow">SOROTAN OTOMATIS</div><h2>Yang perlu diketahui · {{ level }}</h2></div><span class="small-muted">Acuan = rerata tertimbang {{ summary.benchmarks.murid_per_sekolah|decimal }}</span></div>
+  {% if insights.highest_ratio and insights.highest_pupils %}
+  <div class="insight-grid">
+    <article class="insight-card insight-highlight"><span class="distribution-label">DI ATAS RERATA WILAYAH</span><strong>{{ insights.above_average_regions }} <small>/ {{ insights.total_regions }}</small></strong><p>wilayah memiliki rasio murid/sekolah di atas acuan tertimbang.</p></article>
+    <article class="insight-card"><span class="distribution-label">RASIO TERTINGGI</span><strong>{{ insights.highest_ratio.region }}</strong><p>{{ insights.highest_ratio.ratio|decimal }} murid/sekolah{% if insights.highest_ratio.delta_pct is not none %} · {% if insights.highest_ratio.delta_pct > 0 %}+{% endif %}{{ insights.highest_ratio.delta_pct|decimal }}% dari rerata{% endif %}</p></article>
+    <article class="insight-card"><span class="distribution-label">MURID TERBANYAK</span><strong>{{ insights.highest_pupils.region }}</strong><p>{{ insights.highest_pupils.pupils|number }} murid · {{ insights.highest_pupils.schools|number }} sekolah</p></article>
+    <article class="insight-card"><span class="distribution-label">RASIO TERTINGGI ≠ MURID TERBANYAK</span><strong>{{ 'Wilayah berbeda' if insights.highest_ratio.region != insights.highest_pupils.region else 'Wilayah yang sama' }}</strong><p>Rasio rata-rata dan jumlah murid total menggambarkan hal yang berbeda.</p></article>
+  </div>
+  <div class="distribution-block">
+    <div class="distribution-heading"><div><strong>Distribusi rasio antarwilayah</strong><span>Pengelompokan deskriptif terhadap rerata provinsi tertimbang</span></div><span class="distribution-threshold">Sekitar rerata = ±10%</span></div>
+    <div class="distribution-track" role="img" aria-label="{{ insights.distribution.below }} wilayah di bawah, {{ insights.distribution.near }} sekitar, {{ insights.distribution.above }} di atas rerata">
+      {% if insights.distribution.total %}<span class="distribution-below" style="width: {{ 100 * insights.distribution.below / insights.distribution.total }}%"></span><span class="distribution-near" style="width: {{ 100 * insights.distribution.near / insights.distribution.total }}%"></span><span class="distribution-above" style="width: {{ 100 * insights.distribution.above / insights.distribution.total }}%"></span>{% endif %}
+    </div>
+    <div class="distribution-legend"><span><i class="dot-below"></i>Di bawah <b>{{ insights.distribution.below }}</b></span><span><i class="dot-near"></i>Sekitar <b>{{ insights.distribution.near }}</b></span><span><i class="dot-above"></i>Di atas lebih dari 10% <b>{{ insights.distribution.above }}</b></span></div>
+  </div>
+  <div class="facts-grid">
+    {% if insights.facts.private_share %}<article class="fact-card"><span class="distribution-label">FAKTA · PORSI SEKOLAH SWASTA</span><strong>{{ insights.facts.private_share.region }}</strong><p>{{ insights.facts.private_share.value|decimal }}% ({{ insights.facts.private_share.private_schools|number }} dari {{ insights.facts.private_share.schools|number }} sekolah) berstatus swasta.</p></article>{% endif %}
+    {% if insights.facts.concentration_gap %}<article class="fact-card"><span class="distribution-label">FAKTA · KONSENTRASI MURID</span><strong>{{ insights.facts.concentration_gap.region }}</strong><p>Porsi murid {{ insights.facts.concentration_gap.pupils_share|decimal }}% vs porsi sekolah {{ insights.facts.concentration_gap.schools_share|decimal }}% (selisih {{ insights.facts.concentration_gap.gap|decimal }} poin persentase).</p></article>{% endif %}
+  </div>
+  <p class="distribution-note"><i class="bi bi-info-circle"></i>Pengelompokan ±10% hanya alat bantu deskriptif, bukan ambang resmi, ukuran mutu, atau rekomendasi kebijakan. Sorotan dan fakta komposisi mencakup semua kabupaten/kota; fakta negeri-swasta memakai semua status.</p>
+  {% else %}<div class="empty-state">Data belum cukup untuk menghitung sorotan rasio pada filter ini.</div>{% endif %}
+</section>
+
+<div id="section-table" class="content-grid lower-grid">
+  <section class="panel table-panel">
+    <div class="panel-heading"><div><div class="eyebrow">RANKING & EKSPLORASI</div><h2>Semua kabupaten/kota</h2><p class="panel-subtitle">{{ metric_label }} · {{ level }}{% if region %} · {{ region }}{% endif %}</p></div><a class="button-download" href="{{ url_for('download_dashboard_csv', jenjang=level, status=status, wilayah=region) }}"><i class="bi bi-download"></i> Unduh CSV</a></div>
+    <div class="table-toolbar"><label for="region-search"><i class="bi bi-search"></i><input id="region-search" type="search" placeholder="Cari kabupaten/kota..." autocomplete="off"></label><label for="table-sort">Urutkan<select id="table-sort"><option value="murid_per_sekolah">Rasio tertinggi</option><option value="jumlah_murid_total">Murid terbanyak</option><option value="jumlah_sekolah_total">Sekolah terbanyak</option><option value="selisih_persen">Selisih rerata terbesar</option></select></label><span id="table-result-count">{{ analysis.rows|length }} wilayah</span></div>
+    <div class="table-responsive dashboard-table-wrap"><table class="data-table dashboard-table"><thead><tr><th>WILAYAH</th><th>MURID</th><th>TOTAL SEKOLAH</th><th>NEGERI</th><th>SWASTA</th><th>{{ metric_label|upper }}</th><th>SELISIH RERATA</th><th></th></tr></thead><tbody id="region-table-body">
+      {% for item in analysis.rows %}{% set row_delta = item.selisih_persen if metric == 'murid_per_sekolah' else item.selisih_murid_per_guru_persen %}<tr data-region="{{ item.nama_wilayah|e }}" data-ratio="{{ item[metric] or 0 }}" data-pupils="{{ item.jumlah_murid_total }}" data-schools="{{ item.jumlah_sekolah_total }}" data-delta="{{ row_delta if row_delta is not none else 0 }}" data-search="{{ item.nama_wilayah|lower|e }}"><td data-label="Wilayah"><strong class="table-region">{{ item.nama_wilayah }}</strong></td><td data-label="Murid">{{ item.jumlah_murid_total|number }}</td><td data-label="Total sekolah">{{ item.jumlah_sekolah_total|number }}</td><td data-label="Negeri">{{ item.jumlah_sekolah_negeri|number }}</td><td data-label="Swasta">{{ item.jumlah_sekolah_swasta|number }}</td><td data-label="{{ metric_label }}"><strong>{{ item[metric]|decimal }}</strong></td><td data-label="Selisih rerata">{% if row_delta is not none %}<span class="delta-pill {{ 'delta-positive' if row_delta > 0 else 'delta-negative' if row_delta < 0 else 'delta-neutral' }}">{% if row_delta > 0 %}+{% endif %}{{ row_delta|decimal }}%</span>{% else %}<span class="delta-pill delta-neutral">N/A</span>{% endif %}</td><td data-label=""><button class="table-profile-button" type="button" data-profile-region="{{ item.nama_wilayah|e }}" aria-label="Lihat profil {{ item.nama_wilayah }}">Profil <i class="bi bi-arrow-up-right"></i></button></td></tr>{% else %}<tr class="table-empty-row"><td colspan="8" class="table-empty">Tidak ada wilayah dengan sekolah pada filter ini.</td></tr>{% endfor %}
+    </tbody></table></div>
+    <p class="table-footnote"><i class="bi bi-info-circle"></i>Selisih dihitung terhadap rerata tertimbang seluruh wilayah untuk jenjang dan status yang sama. Klik “Profil” untuk menyaring ringkasan dan peta.</p>
+  </section>
+</div>
+<section id="section-profile" class="panel region-profile-panel">
+  {% if region %}
+  <div class="panel-heading"><div><div class="eyebrow">PROFIL WILAYAH · {{ level }}</div><h2>{{ region }}</h2><p class="panel-subtitle">Ringkasan mengikuti filter status; daftar sekolah berasal dari GeoPortal.</p></div><span class="profile-source-tag">{{ status }}</span></div>
+  <div class="profile-summary-grid"><div><strong>{{ summary.schools|number }}</strong><span>sekolah pada ringkasan · {{ status }}</span></div><div><strong>{{ summary.pupils|number }}</strong><span>murid tercatat · {{ status }}</span></div><div><strong>{{ summary.pupils_per_school|decimal }}</strong><span>murid / sekolah · {{ status }}</span></div><div><strong>{{ profile_all_status.public_school_pct|decimal }}%</strong><span>sekolah negeri · semua status</span></div></div>
+  {% if region_csv_stats %}
+  <div class="csv-stats-panel">
+    <div class="csv-stats-heading"><i class="bi bi-database"></i><strong>Data agregat CSV · {{ level }} · {{ region }}</strong><span class="csv-stats-period">{{ region_csv_stats.periode_data }}</span></div>
+    <div class="csv-stats-grid">
+      <div class="csv-stat-item"><span>Guru negeri</span><strong>{{ region_csv_stats.jumlah_guru_negeri|number }}</strong></div>
+      <div class="csv-stat-item"><span>Guru swasta</span><strong>{{ region_csv_stats.jumlah_guru_swasta|number }}</strong></div>
+      <div class="csv-stat-item csv-stat-highlight"><span>Total guru</span><strong>{{ region_csv_stats.jumlah_guru_total|number }}</strong></div>
+      <div class="csv-stat-item"><span>Murid negeri</span><strong>{{ region_csv_stats.jumlah_murid_negeri|number }}</strong></div>
+      <div class="csv-stat-item"><span>Murid swasta</span><strong>{{ region_csv_stats.jumlah_murid_swasta|number }}</strong></div>
+      <div class="csv-stat-item csv-stat-highlight"><span>Total murid</span><strong>{{ region_csv_stats.jumlah_murid_total|number }}</strong></div>
+      <div class="csv-stat-item"><span>Sekolah negeri</span><strong>{{ region_csv_stats.jumlah_sekolah_negeri|number }}</strong></div>
+      <div class="csv-stat-item"><span>Sekolah swasta</span><strong>{{ region_csv_stats.jumlah_sekolah_swasta|number }}</strong></div>
+      {% if region_csv_stats.murid_per_guru %}<div class="csv-stat-item csv-stat-accent"><span>Murid / guru</span><strong>{{ region_csv_stats.murid_per_guru|decimal }}</strong></div>{% endif %}
+    </div>
+    <p class="csv-stats-source"><i class="bi bi-info-circle"></i>Sumber: {{ region_csv_stats.sumber }}</p>
+  </div>
+  {% endif %}
+  {% if map_available %}<div class="profile-schools-heading"><strong>Sekolah di GeoPortal</strong><span>{{ profile_school_total_count|number }} cocok · menampilkan hingga 8</span></div><div class="profile-school-list">{% for school in profile_schools %}<article class="profile-school"><span class="profile-school-icon"><i class="bi bi-mortarboard"></i></span><div><strong>{{ school.name }}</strong><small>{{ school.status }} · {{ school.kecamatan }}{% if school.akreditasi != '-' %} · Akreditasi {{ school.akreditasi }}{% endif %}</small></div><span class="profile-school-pupils">{{ school.murid|number if school.murid is not none else '-' }}<small>murid*</small></span></article>{% else %}<div class="empty-state">Tidak ada titik sekolah GeoPortal yang cocok untuk filter ini.</div>{% endfor %}</div><p class="table-footnote"><i class="bi bi-info-circle"></i>*Sekolah dan murid agregat berasal dari GeoPortal; CSV aktif menambahkan jumlah guru Data Induk PTK.</p>{% endif %}
+  {% else %}<div class="profile-empty"><span class="profile-empty-icon"><i class="bi bi-crosshair"></i></span><div><div class="eyebrow">PROFIL SINGKAT</div><h2>Pilih wilayah untuk melihat detail</h2><p>Pilih kabupaten/kota dari filter di atas atau tombol “Profil” pada ranking. Peta dan ringkasan akan mengikuti pilihan.</p></div></div>{% endif %}
+</section>
+<section id="section-map" class="panel map-panel map-explorer" aria-labelledby="map-title">
+  <div class="map-explorer-heading">
+    <div><div class="eyebrow">SEBARAN SPASIAL · JAWA TIMUR</div><h2 id="map-title">Lokasi sekolah menengah</h2><p>Titik sekolah SMA dan SMK dari GeoPortal Pendidikan Jawa Timur.</p></div>
+    <span id="map-result-count" class="map-count">{{ map_point_count|number }} sekolah</span>
+  </div>
+  {% if map_available %}
+  <div class="map-controls" aria-label="Filter lokasi sekolah">
+    <label class="map-control" for="map-level-filter"><span>Jenjang</span><select id="map-level-filter"><option value="SMA" {{ 'selected' if level == 'SMA' else '' }}>SMA</option><option value="SMK" {{ 'selected' if level == 'SMK' else '' }}>SMK</option></select></label>
+    <label class="map-control" for="map-status-filter"><span>Status</span><select id="map-status-filter"><option value="Semua" {{ 'selected' if status == 'Semua' else '' }}>Semua</option><option value="Negeri" {{ 'selected' if status == 'Negeri' else '' }}>Negeri</option><option value="Swasta" {{ 'selected' if status == 'Swasta' else '' }}>Swasta</option></select></label>
+    <label class="map-control" for="map-region-filter"><span>Kabupaten / kota</span><select id="map-region-filter"><option value="">Semua wilayah</option>{% for item in region_options %}<option value="{{ item }}" {{ 'selected' if region == item else '' }}>{{ item }}</option>{% endfor %}</select></label>
+    <label class="map-control map-search-control" for="map-search"><span>Cari nama sekolah atau lokasi</span><input id="map-search" type="search" placeholder="Contoh: SMAN 1 Puri atau Puri" autocomplete="off"></label>
+    <button id="map-reset" class="map-reset" type="button" title="Hapus pencarian sekolah"><i class="bi bi-arrow-counterclockwise"></i><span>Hapus pencarian</span></button>
+  </div>
+  <div class="map-status-line"><span id="map-message" role="status" aria-live="polite">Siap memuat lokasi sekolah.</span><div class="map-status-actions"><button id="map-export-btn" class="map-export-btn" type="button" title="Export data peta"><i class="bi bi-download"></i> Export</button><a href="{{ map_source_url }}" target="_blank" rel="noopener">Buka sumber <i class="bi bi-box-arrow-up-right"></i></a></div></div>
+  <div id="map-export-menu" class="map-export-menu" hidden>
+    <button class="export-option" data-format="csv"><i class="bi bi-filetype-csv"></i><span><strong>Export CSV</strong><small>Tabel data sekolah terfilter</small></span></button>
+    <button class="export-option" data-format="geojson"><i class="bi bi-geo-alt"></i><span><strong>Export GeoJSON</strong><small>Format untuk QGIS/ArcGIS</small></span></button>
+  </div>
+  <div class="map-live-stats" id="map-live-stats">
+    <div class="live-stat">
+      <span>Total murid</span>
+      <strong id="live-stat-pupils">-</strong>
+    </div>
+    <div class="live-stat">
+      <span>Rata-rata murid/sekolah</span>
+      <strong id="live-stat-avg">-</strong>
+    </div>
+    <div class="live-stat">
+      <span>Sekolah tertampil</span>
+      <strong id="live-stat-schools">-</strong>
+    </div>
+  </div>
+  <div id="school-map" role="application" aria-label="Peta interaktif lokasi SMA dan SMK di Jawa Timur"></div>
+  <section id="map-search-results" class="map-search-results" aria-live="polite" aria-label="Hasil pencarian sekolah" hidden></section>
+  <div class="map-details-row">
+    <div class="map-legend" aria-label="Legenda status sekolah"><span><i class="legend-public"></i> Negeri</span><span><i class="legend-private"></i> Swasta</span></div>
+    <span class="map-source-caption">{{ map_source_name }} · diakses {{ map_accessed_on }}</span>
+  </div>
+  <p class="map-caveat"><i class="bi bi-info-circle"></i><span>Peta menunjukkan lokasi fasilitas, bukan jangkauan perjalanan. NPSN dan koordinat mengikuti GeoPortal; pencocokan silang identitas dengan daftar induk Kemendikdasmen masih perlu dilakukan. Angka murid di popup berasal dari GeoPortal, sedangkan jumlah guru pada CSV berasal dari Data Induk PTK.</span></p>
+  <section id="map-school-list" class="map-school-list" hidden aria-label="Daftar sekolah di kabupaten/kota terpilih"></section>
+  {% else %}
+  <div class="map-offline"><i class="bi bi-map"></i><strong>Data lokasi belum tersedia</strong><span>File GeoJSON belum ditemukan di folder data aplikasi.</span></div>
+  {% endif %}
+</section>
+<div class="method-strip"><i class="bi bi-info-circle-fill"></i><div><strong>Cara membaca hasil</strong><span>{% if dataset_mode == 'geoportal' %}Jumlah sekolah dan murid berasal dari GeoPortal; data guru belum dimuat pada mode ini.{% else %}Jumlah sekolah/murid berasal dari GeoPortal (6 Desember 2026), sedangkan guru berasal dari Data Induk PTK (7 Desember 2026). Rasio tertimbang hanya penyaring awal, bukan standar resmi atau rekomendasi pembangunan.{% endif %}</span></div><a href="{{ url_for('schema') }}">Lihat metode <i class="bi bi-arrow-right"></i></a></div>
+{% endblock %}
+{% block scripts %}
+<script>
+const chart = {{ chart_data|tojson }};
+const canvas = document.getElementById('rankingChart');
+new Chart(canvas, {
+  type: 'bar',
+  data: { labels: chart.labels.map(label => label.replace('Kabupaten ', 'Kab. ').replace('Kota ', 'Kota ')), datasets: [{ data: chart.values, backgroundColor: chart.values.map((_, index) => index < 3 ? '#f59e0b' : '#38bdf8'), borderRadius: 6, maxBarThickness: 26 }] },
+  options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: item => ` ${item.raw.toLocaleString('id-ID')} ${chart.unit}` } } }, scales: { x: { grid: { color: '#e0f2fe' }, border: { display: false }, ticks: { color: '#5a7790', font: { family: 'Plus Jakarta Sans' } } }, y: { grid: { display: false }, border: { display: false }, ticks: { color: '#0c4a6e', font: { family: 'Plus Jakarta Sans', weight: 600, size: 11 } } } } }
+});
+
+const tableBody = document.getElementById('region-table-body');
+const regionSearch = document.getElementById('region-search');
+const tableSort = document.getElementById('table-sort');
+const tableCount = document.getElementById('table-result-count');
+if (tableBody && regionSearch && tableSort) {
+  const regionRows = Array.from(tableBody.querySelectorAll('tr[data-region]'));
+  const initialEmptyRow = tableBody.querySelector('.table-empty-row');
+  if (regionRows.length && initialEmptyRow) initialEmptyRow.hidden = true;
+  let noMatchesRow;
+  const sortKey = {
+    murid_per_sekolah: 'ratio',
+    jumlah_murid_total: 'pupils',
+    jumlah_sekolah_total: 'schools',
+    selisih_persen: 'delta',
+  };
+  function updateRegionTable() {
+    const query = regionSearch.value.trim().toLocaleLowerCase('id-ID');
+    const visibleRows = regionRows.filter(row => row.dataset.search.includes(query));
+    const key = sortKey[tableSort.value] || 'ratio';
+    visibleRows.sort((left, right) => {
+      const difference = Number(right.dataset[key]) - Number(left.dataset[key]);
+      return difference || left.dataset.search.localeCompare(right.dataset.search, 'id');
+    });
+    visibleRows.forEach(row => tableBody.appendChild(row));
+    regionRows.forEach(row => { row.hidden = !visibleRows.includes(row); });
+    if (!noMatchesRow) {
+      noMatchesRow = document.createElement('tr');
+      noMatchesRow.className = 'table-empty-row';
+      const cell = document.createElement('td');
+      cell.colSpan = 8;
+      cell.className = 'table-empty';
+      cell.textContent = 'Tidak ada wilayah yang cocok dengan pencarian.';
+      noMatchesRow.appendChild(cell);
+    }
+    noMatchesRow.hidden = visibleRows.length > 0;
+    if (regionRows.length && noMatchesRow.parentElement !== tableBody) tableBody.appendChild(noMatchesRow);
+    tableCount.textContent = `${visibleRows.length} dari ${regionRows.length} wilayah`;
+  }
+  regionSearch.addEventListener('input', updateRegionTable);
+  tableSort.addEventListener('change', updateRegionTable);
+  updateRegionTable();
+  tableBody.addEventListener('click', event => {
+    const button = event.target.closest('[data-profile-region]');
+    if (!button) return;
+    const regionFilter = document.getElementById('region-filter');
+    const filterForm = document.getElementById('dashboard-filter-form');
+    if (!regionFilter || !filterForm) return;
+    regionFilter.value = button.dataset.profileRegion;
+    if (typeof filterForm.requestSubmit === 'function') filterForm.requestSubmit();
+    else filterForm.submit();
+  });
+}
+
+const compareA = document.getElementById('compare-a');
+const compareB = document.getElementById('compare-b');
+function keepComparisonRegionsDistinct(changed, other) {
+  if (!changed || !other || changed.value !== other.value) return;
+  const replacement = Array.from(other.options).find(option => option.value !== changed.value);
+  if (replacement) other.value = replacement.value;
+}
+compareA?.addEventListener('change', () => keepComparisonRegionsDistinct(compareA, compareB));
+compareB?.addEventListener('change', () => keepComparisonRegionsDistinct(compareB, compareA));
+
+// ---- Section nav: highlight sidebar link on scroll ----
+(function() {
+  const sectionIds = ['section-metrics','section-level','section-chart','section-compare','section-insight','section-table','section-profile','section-map'];
+  const sectionLinks = {};
+  for (const id of sectionIds) {
+    const link = document.querySelector(`.section-nav a[href="#${id}"]`);
+    if (link) sectionLinks[id] = link;
+  }
+  const observer = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      const link = sectionLinks[entry.target.id];
+      if (!link) continue;
+      if (entry.isIntersecting) {
+        Object.values(sectionLinks).forEach(l => l.classList.remove('section-active'));
+        link.classList.add('section-active');
+      }
+    }
+  }, { rootMargin: '-20% 0px -70% 0px' });
+  for (const id of sectionIds) {
+    const el = document.getElementById(id);
+    if (el) observer.observe(el);
+  }
+  // Smooth scroll on section link click
+  document.querySelectorAll('.section-link').forEach(link => {
+    link.addEventListener('click', (e) => {
+      const target = document.querySelector(link.getAttribute('href'));
+      if (!target) return;
+      e.preventDefault();
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+})();
+
+// ---- Threshold filter ----
+(function() {
+  const thresholdInput = document.getElementById('threshold-input');
+  const thresholdClear = document.getElementById('threshold-clear');
+  if (!thresholdInput) return;
+
+  const tableBody = document.getElementById('region-table-body');
+  const tableCount = document.getElementById('table-result-count');
+  const regionSearch = document.getElementById('region-search');
+  const tableSort = document.getElementById('table-sort');
+
+  function applyThreshold() {
+    const val = parseFloat(thresholdInput.value);
+    thresholdClear.hidden = !thresholdInput.value;
+    if (!tableBody) return;
+    const rows = Array.from(tableBody.querySelectorAll('tr[data-region]'));
+    if (isNaN(val) || !thresholdInput.value) {
+      rows.forEach(r => r.dataset.thresholdHide = '');
+    } else {
+      rows.forEach(r => {
+        r.dataset.thresholdHide = parseFloat(r.dataset.ratio) < val ? '1' : '';
+      });
+    }
+    // Re-trigger existing table update
+    if (regionSearch) regionSearch.dispatchEvent(new Event('input'));
+  }
+
+  thresholdInput.addEventListener('input', applyThreshold);
+  thresholdClear.addEventListener('click', () => {
+    thresholdInput.value = '';
+    applyThreshold();
+  });
+
+  // Patch the existing updateRegionTable to respect threshold
+  const origFilter = HTMLTableRowElement.prototype._edugraphHidden;
+  const patchInterval = setInterval(() => {
+    if (!tableBody) { clearInterval(patchInterval); return; }
+    const rows = Array.from(tableBody.querySelectorAll('tr[data-region]'));
+    if (!rows.length) return;
+    clearInterval(patchInterval);
+    // Override visibility to include threshold
+    const origHiddenDescriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'hidden');
+    rows.forEach(row => {
+      const origHidden = row.hidden;
+      Object.defineProperty(row, 'hidden', {
+        get() { return origHidden || !!this.dataset.thresholdHide; },
+        set(v) { Object.defineProperty(this, 'hidden', { ...origHiddenDescriptor, value: v, writable: true }); },
+        configurable: true,
+      });
+    });
+  }, 100);
+})();
+
+// ---- Profil button: smooth scroll + deep link without full reload ----
+(function() {
+  const tableBody = document.getElementById('region-table-body');
+  const regionFilter = document.getElementById('region-filter');
+  const filterForm = document.getElementById('dashboard-filter-form');
+  if (!tableBody || !regionFilter || !filterForm) return;
+
+  tableBody.addEventListener('click', event => {
+    const button = event.target.closest('[data-profile-region]');
+    if (!button) return;
+    regionFilter.value = button.dataset.profileRegion;
+    if (typeof filterForm.requestSubmit === 'function') filterForm.requestSubmit();
+    else filterForm.submit();
+    // After submit (reload), scroll to profile section — handled by anchor on load
+    sessionStorage.setItem('edugraph_scroll_to', 'section-profile');
+  });
+
+  // On load, if we have a saved scroll target, scroll to it
+  const scrollTarget = sessionStorage.getItem('edugraph_scroll_to');
+  if (scrollTarget) {
+    sessionStorage.removeItem('edugraph_scroll_to');
+    requestAnimationFrame(() => {
+      const el = document.getElementById(scrollTarget);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+})();
+</script>
+{% if map_available %}
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/markercluster/leaflet.markercluster.js') }}"></script>
+<script>window.EDUGRAPH_MAP_CONFIG = {{ {'defaultLevel': level, 'status': status, 'region': region, 'choropleth': choropleth_data, 'benchmark': summary.benchmarks.murid_per_sekolah}|tojson }};</script>
+<script src="{{ url_for('static', filename='js/school-map.js', v=8) }}"></script>
+{% endif %}
+{% endblock %}

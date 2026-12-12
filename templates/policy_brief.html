@@ -1,0 +1,171 @@
+{% extends 'base.html' %}
+{% block title %}Policy Brief · {{ region }} | EduGraph Jatim{% endblock %}
+{% block crumb %}Policy brief{% endblock %}
+{% block content %}
+
+<div class="brief-toolbar">
+  <form class="brief-selector-form" method="get" action="{{ url_for('policy_brief') }}">
+    <label for="brief-region-select">
+      <span>Pilih Wilayah Laporan</span>
+      <select id="brief-region-select" name="wilayah" onchange="this.form.submit()">
+        {% for item in region_options %}
+        <option value="{{ item }}" {{ 'selected' if item == region else '' }}>{{ item }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  </form>
+  <div class="brief-toolbar-actions">
+    <a href="{{ url_for('studio', wilayah=region) }}#simulator" class="button-profile-secondary">
+      <i class="bi bi-sliders2-vertical"></i>
+      <span>Simulasikan di Studio</span>
+    </a>
+    <button type="button" class="button-profile-primary" onclick="window.print()">
+      <i class="bi bi-printer"></i>
+      <span>Cetak / Simpan PDF</span>
+    </button>
+  </div>
+</div>
+
+<article class="brief-sheet">
+  <header class="brief-header">
+    <div class="brief-brand-row">
+      <img class="brief-logo-img" src="{{ url_for('static', filename='img/edugraph-logo.svg', v=3) }}" alt="Logo EduGraph Jatim">
+      <div>
+        <div class="eyebrow"><span class="eyebrow-line"></span> RINGKASAN BUKTI WILAYAH · ADVOKASI &amp; KEBIJAKAN</div>
+        <h1>{{ region }}</h1>
+        <p class="brief-subtitle">Profil kapasitas layanan pendidikan menengah (SMA &amp; SMK) terhadap acuan tertimbang Provinsi Jawa Timur.</p>
+      </div>
+    </div>
+    <div class="brief-meta">
+      <div><span>PERIODE DATA</span><strong>{{ period }}</strong></div>
+      <div><span>TANGGAL CETAK</span><strong>{{ generated_on }}</strong></div>
+    </div>
+  </header>
+
+  <section class="brief-kpi-grid" aria-label="Ringkasan eksekutif">
+    {% for lv in ('SMA', 'SMK') %}
+    {% set item = brief_levels[lv] %}
+    <div class="brief-kpi-card">
+      <div class="brief-kpi-top">
+        <span class="live-level-tag {{ 'tag-sma' if lv == 'SMA' else 'tag-smk' }}">{{ lv }}</span>
+        <span class="status-pill {{ 'pill-priority' if item.kategori == 'Prioritas tinjauan' else 'pill-review' if item.kategori == 'Perlu ditinjau' else 'pill-watch' }}">
+          {{ item.kategori }}
+        </span>
+      </div>
+      <div class="brief-kpi-nums">
+        <div><strong>{{ item.schools|number }}</strong><span>Sekolah ({{ item.public_schools }} N / {{ item.private_schools }} S)</span></div>
+        <div><strong>{{ item.pupils|number }}</strong><span>Murid tercatat</span></div>
+        <div><strong>{{ item.teachers|number if item.teachers else '-' }}</strong><span>Guru PTK</span></div>
+      </div>
+      <p class="brief-kpi-note">
+        Rasio <strong>{{ item.pupils_per_school|decimal }}</strong> murid/sekolah
+        ({{ '+' if item.school_delta_pct > 0 else '' }}{{ item.school_delta_pct|decimal }}% vs acuan {{ item.bench_school|decimal }}){% if item.teachers %},
+        <strong>{{ item.pupils_per_teacher|decimal }}</strong> murid/guru
+        ({{ '+' if item.teacher_delta_pct > 0 else '' }}{{ item.teacher_delta_pct|decimal }}% vs acuan {{ item.bench_teacher|decimal }}){% endif %}.
+      </p>
+    </div>
+    {% endfor %}
+  </section>
+
+  <section class="brief-section">
+    <h2>Perbandingan Indikator &amp; Estimasi Kebutuhan Minimum</h2>
+    <div class="table-responsive">
+      <table class="data-table brief-table">
+        <thead>
+          <tr>
+            <th>JENJANG</th>
+            <th>MURID / SEKOLAH</th>
+            <th>ACUAN JATIM</th>
+            <th>MURID / GURU</th>
+            <th>ACUAN JATIM</th>
+            <th>PORSI SWASTA</th>
+            <th>ESTIMASI MIN. TAMBAHAN</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for lv in ('SMA', 'SMK') %}
+          {% set item = brief_levels[lv] %}
+          <tr>
+            <td class="table-region">{{ lv }}</td>
+            <td><strong>{{ item.pupils_per_school|decimal }}</strong></td>
+            <td>{{ item.bench_school|decimal }}</td>
+            <td><strong>{{ item.pupils_per_teacher|decimal if item.teachers else '-' }}</strong></td>
+            <td>{{ item.bench_teacher|decimal if item.bench_teacher else '-' }}</td>
+            <td>{{ item.private_school_pct|decimal }}%</td>
+            <td>
+              {% if item.needed_schools == 0 and item.needed_teachers == 0 %}
+                Sesuai / di bawah acuan
+              {% else %}
+                +{{ item.needed_schools }} sekolah{% if item.needed_teachers %}, +{{ item.needed_teachers }} guru{% endif %}
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="brief-two-col">
+    <section class="brief-section">
+      <h2>5 Sekolah dengan Murid Terbanyak</h2>
+      <div class="table-responsive">
+        <table class="data-table brief-table">
+          <thead>
+            <tr>
+              <th>NAMA SEKOLAH</th>
+              <th>JENJANG</th>
+              <th>KECAMATAN</th>
+              <th>MURID</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for sch in top_schools %}
+            <tr>
+              <td class="table-region">{{ sch.name }} <small>({{ sch.status }})</small></td>
+              <td>{{ sch.jenjang }}</td>
+              <td>{{ sch.kecamatan }}</td>
+              <td><strong>{{ sch.murid|number }}</strong></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4">Tidak ada titik sekolah tercatat di GeoPortal.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="brief-section">
+      <h2>Kecamatan Tanpa Sekolah Negeri</h2>
+      {% for lv in ('SMA', 'SMK') %}
+      <div class="brief-gap-group">
+        <strong>Jenjang {{ lv }} ({{ region_gaps[lv]|length }} kecamatan)</strong>
+        {% if region_gaps[lv] %}
+        <ul>
+          {% for g in region_gaps[lv][:8] %}
+          <li><span>{{ g.kecamatan }}</span><small>{{ g.private_schools }} swasta · {{ g.total_pupils|number }} murid</small></li>
+          {% endfor %}
+          {% if region_gaps[lv]|length > 8 %}
+          <li><span>+{{ region_gaps[lv]|length - 8 }} kecamatan lainnya</span><small>Lihat detail lengkap di Studio</small></li>
+          {% endif %}
+        </ul>
+        {% else %}
+        <p class="brief-gap-ok">Seluruh kecamatan terdata di {{ region }} telah memiliki setidaknya satu {{ lv }} Negeri.</p>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </section>
+  </div>
+
+  <footer class="brief-footer">
+    <div>
+      <strong>Sumber Data Resmi:</strong> {{ map_source_name }} (diakses {{ map_accessed_on }}) dan Data Induk PTK Kemendikdasmen ({{ teacher_source_url }}).
+    </div>
+    <p>
+      <strong>Catatan Metodologi:</strong> Rasio, estimasi kebutuhan minimum, dan klasifikasi merupakan alat bantu penyaringan awal
+      berbasis agregat wilayah — bukan keputusan kebijakan resmi — dan memerlukan verifikasi daya tampung, zonasi, serta kondisi lapangan.
+    </p>
+  </footer>
+</article>
+
+{% endblock %}

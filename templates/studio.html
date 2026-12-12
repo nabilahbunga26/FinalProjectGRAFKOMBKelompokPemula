@@ -1,0 +1,535 @@
+{% extends 'base.html' %}
+{% block title %}Studio Kebijakan &amp; Riset | EduGraph Jatim{% endblock %}
+{% block crumb %}Studio kebijakan{% endblock %}
+{% block content %}
+
+<div class="page-heading studio-heading">
+  <div>
+    <div class="eyebrow"><span class="eyebrow-line"></span> STUDIO KEBIJAKAN, RISET &amp; AKSES SPASIAL</div>
+    <h1>Dari Indikator ke <em>Keputusan Nyata</em></h1>
+    <p class="heading-copy">
+      Simulasikan skenario penambahan sekolah dan guru, deteksi kecamatan tanpa sekolah negeri,
+      dan akses statistik kesenjangan beserta sitasi riset siap pakai.
+    </p>
+  </div>
+  <nav class="studio-tabs" aria-label="Bagian Studio">
+    <a href="#simulator" class="studio-tab"><i class="bi bi-sliders2-vertical"></i> Simulator What-If</a>
+    <a href="#blankspot" class="studio-tab"><i class="bi bi-geo-alt"></i> Kecamatan Minim Negeri</a>
+    <a href="#riset" class="studio-tab"><i class="bi bi-mortarboard"></i> Statistik &amp; Sitasi Riset</a>
+  </nav>
+</div>
+
+<!-- 1. POLICY WHAT-IF SIMULATOR -->
+<section id="simulator" class="panel studio-panel">
+  <div class="panel-heading">
+    <div>
+      <div class="eyebrow">01 · PERENCANAAN KEBIJAKAN</div>
+      <h2>Simulator "What-If" Kapasitas Wilayah</h2>
+      <p class="panel-subtitle">Uji dampak penambahan sekolah atau guru terhadap rasio dan status klasifikasi kabupaten/kota.</p>
+    </div>
+    <span class="rule-tag">INTERAKTIF</span>
+  </div>
+
+  <div class="sim-grid">
+    <div class="sim-controls">
+      <div class="sim-select-row">
+        <label class="sim-field" for="sim-level">
+          <span>Jenjang</span>
+          <select id="sim-level">
+            <option value="SMA" {{ 'selected' if level == 'SMA' else '' }}>SMA</option>
+            <option value="SMK" {{ 'selected' if level == 'SMK' else '' }}>SMK</option>
+          </select>
+        </label>
+        <label class="sim-field" for="sim-region">
+          <span>Kabupaten / Kota</span>
+          <select id="sim-region">
+            {% for item in region_options %}
+            <option value="{{ item }}" {{ 'selected' if item == default_region else '' }}>{{ item }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      </div>
+
+      <div class="sim-slider-group">
+        <div class="sim-slider-head">
+          <label for="sim-add-schools-range"><i class="bi bi-building-add"></i> Tambah Sekolah Baru</label>
+          <div class="sim-num-wrap">
+            <span>+</span>
+            <input id="sim-add-schools-num" type="number" min="0" max="200" value="0" aria-label="Jumlah tambahan sekolah">
+          </div>
+        </div>
+        <input id="sim-add-schools-range" type="range" min="0" max="30" value="0">
+        <small class="sim-slider-hint">Geser untuk melihat perubahan rasio murid per sekolah.</small>
+      </div>
+
+      <div class="sim-slider-group">
+        <div class="sim-slider-head">
+          <label for="sim-add-teachers-range"><i class="bi bi-person-plus"></i> Tambah Guru PTK</label>
+          <div class="sim-num-wrap">
+            <span>+</span>
+            <input id="sim-add-teachers-num" type="number" min="0" max="5000" step="10" value="0" aria-label="Jumlah tambahan guru">
+          </div>
+        </div>
+        <input id="sim-add-teachers-range" type="range" min="0" max="500" step="5" value="0">
+        <small class="sim-slider-hint">Geser untuk melihat perubahan beban murid per guru.</small>
+      </div>
+
+      <div class="sim-btn-row">
+        <button id="sim-apply-needs" type="button" class="button-profile-primary">
+          <i class="bi bi-calculator"></i>
+          <span>Terapkan Estimasi Minimum</span>
+        </button>
+        <button id="sim-reset" type="button" class="sim-reset-btn">
+          <i class="bi bi-arrow-counterclockwise"></i>
+          <span>Reset</span>
+        </button>
+      </div>
+
+      <div id="sim-need-box" class="sim-need-box"></div>
+    </div>
+
+    <div class="sim-results">
+      <div class="sim-status-strip">
+        <div>
+          <span class="sim-strip-label">PERUBAHAN STATUS KLASIFIKASI</span>
+          <div class="sim-status-flow">
+            <span id="sim-status-before" class="sim-status-badge">-</span>
+            <i class="bi bi-arrow-right"></i>
+            <span id="sim-status-after" class="sim-status-badge">-</span>
+          </div>
+        </div>
+        <a id="sim-brief-link" href="{{ url_for('policy_brief', wilayah=default_region) }}" class="sim-brief-cta">
+          <i class="bi bi-file-earmark-pdf"></i>
+          <span>Buat Policy Brief</span>
+        </a>
+      </div>
+
+      <div class="sim-kpi-grid">
+        <article class="sim-kpi-card">
+          <span class="sim-kpi-label">MURID / SEKOLAH</span>
+          <div class="sim-kpi-compare">
+            <div>
+              <small>Saat ini</small>
+              <strong id="sim-mps-before">-</strong>
+            </div>
+            <i class="bi bi-arrow-right"></i>
+            <div>
+              <small>Simulasi</small>
+              <strong id="sim-mps-after" class="sim-val-new">-</strong>
+            </div>
+          </div>
+          <div id="sim-mps-bench" class="sim-kpi-bench">-</div>
+        </article>
+
+        <article class="sim-kpi-card">
+          <span class="sim-kpi-label">MURID / GURU</span>
+          <div class="sim-kpi-compare">
+            <div>
+              <small>Saat ini</small>
+              <strong id="sim-mpg-before">-</strong>
+            </div>
+            <i class="bi bi-arrow-right"></i>
+            <div>
+              <small>Simulasi</small>
+              <strong id="sim-mpg-after" class="sim-val-new">-</strong>
+            </div>
+          </div>
+          <div id="sim-mpg-bench" class="sim-kpi-bench">-</div>
+        </article>
+      </div>
+
+      <div class="sim-summary-bar" id="sim-summary-bar"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. SUBDISTRICT PUBLIC SCHOOL ACCESS GAP -->
+<section id="blankspot" class="panel studio-panel">
+  <div class="panel-heading">
+    <div>
+      <div class="eyebrow">02 · DETEKSI KESENJANGAN SPASIAL</div>
+      <h2>Kecamatan Tanpa Sekolah Negeri</h2>
+      <p class="panel-subtitle">Kecamatan di GeoPortal yang hanya memiliki sekolah swasta dan belum memiliki sekolah negeri.</p>
+    </div>
+    <div class="gap-toggle-group" role="group" aria-label="Pilih jenjang kesenjangan kecamatan">
+      <button type="button" class="gap-level-btn is-active" data-gap-level="SMA">SMA ({{ gaps_sma.no_public_count }})</button>
+      <button type="button" class="gap-level-btn" data-gap-level="SMK">SMK ({{ gaps_smk.no_public_count }})</button>
+    </div>
+  </div>
+
+  <div class="gap-toolbar">
+    <div class="gap-kpis" id="gap-kpis"></div>
+    <label class="gap-search-wrap" for="gap-filter-input">
+      <i class="bi bi-search"></i>
+      <input id="gap-filter-input" type="search" placeholder="Filter kabupaten atau kecamatan..." autocomplete="off">
+    </label>
+  </div>
+
+  <div class="table-responsive studio-table-wrap">
+    <table class="data-table studio-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>KABUPATEN / KOTA</th>
+          <th>KECAMATAN</th>
+          <th>SEKOLAH NEGERI</th>
+          <th>SEKOLAH SWASTA</th>
+          <th>TOTAL MURID</th>
+          <th>AKSI</th>
+        </tr>
+      </thead>
+      <tbody id="gap-table-body"></tbody>
+    </table>
+  </div>
+
+  <div class="gap-footer-row">
+    <span id="gap-showing-info" class="small-muted"></span>
+    <button id="gap-show-all" type="button" class="sim-reset-btn" hidden>Tampilkan Semua</button>
+  </div>
+</section>
+
+<!-- 3. ACADEMIC EQUITY STATISTICS & CITATIONS -->
+<section id="riset" class="panel studio-panel">
+  <div class="panel-heading">
+    <div>
+      <div class="eyebrow">03 · RISET AKADEMIS &amp; REPLIKASI</div>
+      <h2>Statistik Ketimpangan &amp; Sitasi Dataset</h2>
+      <p class="panel-subtitle">Metrik disparitas lintas 38 kabupaten/kota Jawa Timur serta format sitasi standar untuk karya ilmiah.</p>
+    </div>
+    <div class="equity-download-row">
+      <a class="button-download" href="{{ url_for('download_dashboard_csv', jenjang='SMA', status='Semua') }}">
+        <i class="bi bi-download"></i> CSV SMA
+      </a>
+      <a class="button-download" href="{{ url_for('download_dashboard_csv', jenjang='SMK', status='Semua') }}">
+        <i class="bi bi-download"></i> CSV SMK
+      </a>
+    </div>
+  </div>
+
+  <div class="equity-grid">
+    {% for eq in (equity_sma, equity_smk) %}
+    <article class="equity-card">
+      <div class="equity-card-head">
+        <span class="live-level-tag {{ 'tag-sma' if eq.level == 'SMA' else 'tag-smk' }}">JENJANG {{ eq.level }}</span>
+        <small>{{ eq.total_regions }} kabupaten/kota</small>
+      </div>
+      {% if eq.school_ratio %}
+      <div class="equity-metrics">
+        <div class="equity-metric-item">
+          <span>Koefisien Variasi (CV)</span>
+          <strong>{{ eq.school_ratio.cv_pct|decimal }}%</strong>
+          <small>Sebaran beban murid/sekolah antarwilayah</small>
+        </div>
+        <div class="equity-metric-item">
+          <span>Rasio Maks / Min</span>
+          <strong>{{ eq.school_ratio.max_min_ratio|decimal }}x</strong>
+          <small>Perbandingan wilayah terpadat vs terlonggar</small>
+        </div>
+        <div class="equity-metric-item">
+          <span>Terpadat vs Terlonggar</span>
+          <strong>{{ eq.school_ratio.max|decimal }} / {{ eq.school_ratio.min|decimal }}</strong>
+          <small>{{ eq.school_ratio.max_region }} vs {{ eq.school_ratio.min_region }}</small>
+        </div>
+        <div class="equity-metric-item">
+          <span>Korelasi Swasta &amp; Rasio</span>
+          <strong>{{ eq.private_ratio_corr if eq.private_ratio_corr is not none else '-' }}</strong>
+          <small>Pearson r porsi swasta vs murid/sekolah</small>
+        </div>
+      </div>
+      <div class="equity-footnote">
+        <span>Median: <b>{{ eq.school_ratio.median|decimal }}</b></span>
+        <span>Acuan tertimbang: <b>{{ eq.school_ratio.weighted_mean|decimal }}</b></span>
+        <span>Prioritas tinjauan: <b>{{ eq.priority_count }}</b> wilayah</span>
+      </div>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+
+  <div class="citation-box">
+    <div class="citation-head">
+      <div>
+        <strong>Sitasi Dataset &amp; Platform</strong>
+        <small>Periode aktif: {{ period }}</small>
+      </div>
+      <div class="citation-actions">
+        <button type="button" class="cite-tab is-active" data-cite="apa">APA 7</button>
+        <button type="button" class="cite-tab" data-cite="bibtex">BibTeX</button>
+        <button type="button" id="copy-citation-btn" class="copy-btn">
+          <i class="bi bi-clipboard"></i>
+          <span>Salin Sitasi</span>
+        </button>
+      </div>
+    </div>
+    <pre id="citation-text" class="citation-pre"></pre>
+  </div>
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function() {
+  const simData = {{ simulator_payload|tojson }};
+  const gapsData = {
+    SMA: {{ gaps_sma|tojson }},
+    SMK: {{ gaps_smk|tojson }},
+  };
+
+  // --- 1. POLICY WHAT-IF SIMULATOR ---
+  const levelSelect = document.getElementById("sim-level");
+  const regionSelect = document.getElementById("sim-region");
+  const schoolsRange = document.getElementById("sim-add-schools-range");
+  const schoolsNum = document.getElementById("sim-add-schools-num");
+  const teachersRange = document.getElementById("sim-add-teachers-range");
+  const teachersNum = document.getElementById("sim-add-teachers-num");
+  const applyNeedsBtn = document.getElementById("sim-apply-needs");
+  const resetBtn = document.getElementById("sim-reset");
+  const briefLink = document.getElementById("sim-brief-link");
+
+  function fmtNum(val, decimals = 1) {
+    return Number(val).toLocaleString("id-ID", {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+    });
+  }
+
+  function classifyStatus(mps, mpg, benchS, benchG, hasTeachers) {
+    if (!hasTeachers) return "Data guru belum tersedia";
+    const highS = mps > benchS;
+    const highG = mpg > benchG;
+    if (highS && highG) return "Prioritas tinjauan";
+    if (highS || highG) return "Perlu ditinjau";
+    return "Pemantauan";
+  }
+
+  function badgeClass(status) {
+    if (status === "Prioritas tinjauan") return "sim-badge-priority";
+    if (status === "Perlu ditinjau") return "sim-badge-review";
+    return "sim-badge-watch";
+  }
+
+  function getSelectedRegionObj() {
+    const lv = levelSelect.value;
+    const regName = regionSelect.value;
+    const list = simData[lv].regions;
+    return list.find(r => r.nama_wilayah === regName) || list[0];
+  }
+
+  function updateSimulator() {
+    const lv = levelSelect.value;
+    const benchmarks = simData[lv].benchmarks;
+    const row = getSelectedRegionObj();
+    if (!row) return;
+
+    const addSchools = Math.max(0, parseInt(schoolsNum.value || "0", 10) || 0);
+    const addTeachers = Math.max(0, parseInt(teachersNum.value || "0", 10) || 0);
+
+    const benchS = benchmarks.murid_per_sekolah;
+    const benchG = benchmarks.murid_per_guru;
+
+    const mpsBefore = row.jumlah_sekolah_total > 0 ? row.jumlah_murid_total / row.jumlah_sekolah_total : 0;
+    const mpgBefore = row.jumlah_guru_total > 0 ? row.jumlah_murid_total / row.jumlah_guru_total : 0;
+
+    const newSchools = row.jumlah_sekolah_total + addSchools;
+    const newTeachers = row.jumlah_guru_total + addTeachers;
+    const mpsAfter = newSchools > 0 ? row.jumlah_murid_total / newSchools : 0;
+    const mpgAfter = newTeachers > 0 ? row.jumlah_murid_total / newTeachers : 0;
+
+    const hasTeachers = row.jumlah_guru_total > 0;
+    const statusAfter = classifyStatus(mpsAfter, mpgAfter, benchS, benchG, hasTeachers);
+
+    const beforeBadge = document.getElementById("sim-status-before");
+    const afterBadge = document.getElementById("sim-status-after");
+    beforeBadge.textContent = row.kategori;
+    beforeBadge.className = `sim-status-badge ${badgeClass(row.kategori)}`;
+    afterBadge.textContent = statusAfter;
+    afterBadge.className = `sim-status-badge ${badgeClass(statusAfter)}`;
+
+    document.getElementById("sim-mps-before").textContent = fmtNum(mpsBefore);
+    document.getElementById("sim-mps-after").textContent = fmtNum(mpsAfter);
+    document.getElementById("sim-mps-bench").textContent =
+      `Acuan provinsi: ${fmtNum(benchS)} (${mpsAfter <= benchS ? "Di bawah/sesuai acuan" : "Di atas acuan"})`;
+
+    document.getElementById("sim-mpg-before").textContent = hasTeachers ? fmtNum(mpgBefore) : "-";
+    document.getElementById("sim-mpg-after").textContent = newTeachers > 0 ? fmtNum(mpgAfter) : "-";
+    document.getElementById("sim-mpg-bench").textContent =
+      benchG > 0 ? `Acuan provinsi: ${fmtNum(benchG)} (${mpgAfter <= benchG ? "Di bawah/sesuai acuan" : "Di atas acuan"})` : "Data guru tidak tersedia";
+
+    const needBox = document.getElementById("sim-need-box");
+    if (row.needed_schools === 0 && row.needed_teachers === 0) {
+      needBox.innerHTML = `<i class="bi bi-check-circle"></i><span><strong>${row.nama_wilayah} (${lv})</strong> sudah berada pada atau di bawah acuan provinsi untuk kedua indikator.</span>`;
+    } else {
+      needBox.innerHTML = `<i class="bi bi-lightbulb"></i><span>Untuk menyamai acuan provinsi ${lv}, estimasi kebutuhan minimum adalah <strong>+${row.needed_schools.toLocaleString("id-ID")} sekolah</strong> dan <strong>+${row.needed_teachers.toLocaleString("id-ID")} guru</strong>.</span>`;
+    }
+
+    document.getElementById("sim-summary-bar").innerHTML =
+      `<span>Total Murid: <b>${row.jumlah_murid_total.toLocaleString("id-ID")}</b></span>` +
+      `<span>Sekolah: <b>${row.jumlah_sekolah_total.toLocaleString("id-ID")} → ${newSchools.toLocaleString("id-ID")}</b></span>` +
+      `<span>Guru: <b>${row.jumlah_guru_total.toLocaleString("id-ID")} → ${newTeachers.toLocaleString("id-ID")}</b></span>`;
+
+    if (briefLink) {
+      briefLink.href = `/laporan?wilayah=${encodeURIComponent(row.nama_wilayah)}`;
+    }
+  }
+
+  function syncPair(rangeEl, numEl) {
+    rangeEl.addEventListener("input", () => {
+      numEl.value = rangeEl.value;
+      updateSimulator();
+    });
+    numEl.addEventListener("input", () => {
+      const val = Math.max(0, parseInt(numEl.value || "0", 10) || 0);
+      rangeEl.value = Math.min(val, parseInt(rangeEl.max, 10));
+      updateSimulator();
+    });
+  }
+
+  syncPair(schoolsRange, schoolsNum);
+  syncPair(teachersRange, teachersNum);
+
+  levelSelect.addEventListener("change", updateSimulator);
+  regionSelect.addEventListener("change", () => {
+    schoolsRange.value = 0;
+    schoolsNum.value = 0;
+    teachersRange.value = 0;
+    teachersNum.value = 0;
+    updateSimulator();
+  });
+
+  applyNeedsBtn.addEventListener("click", () => {
+    const row = getSelectedRegionObj();
+    if (!row) return;
+    schoolsNum.value = row.needed_schools;
+    schoolsRange.value = Math.min(row.needed_schools, parseInt(schoolsRange.max, 10));
+    teachersNum.value = row.needed_teachers;
+    teachersRange.value = Math.min(row.needed_teachers, parseInt(teachersRange.max, 10));
+    updateSimulator();
+  });
+
+  resetBtn.addEventListener("click", () => {
+    schoolsRange.value = 0;
+    schoolsNum.value = 0;
+    teachersRange.value = 0;
+    teachersNum.value = 0;
+    updateSimulator();
+  });
+
+  updateSimulator();
+
+  // --- 2. SUBDISTRICT ACCESS GAPS ---
+  let activeGapLevel = "{{ level }}";
+  let showAllGaps = false;
+  const gapBtns = document.querySelectorAll(".gap-level-btn");
+  const gapFilterInput = document.getElementById("gap-filter-input");
+  const gapTableBody = document.getElementById("gap-table-body");
+  const gapKpis = document.getElementById("gap-kpis");
+  const gapShowingInfo = document.getElementById("gap-showing-info");
+  const gapShowAllBtn = document.getElementById("gap-show-all");
+
+  function fullRegionName(geoName) {
+    return geoName.startsWith("Kab. ") ? "Kabupaten " + geoName.slice(5) : geoName;
+  }
+
+  function renderGaps() {
+    const payload = gapsData[activeGapLevel];
+    const q = (gapFilterInput.value || "").trim().toLowerCase();
+    const filtered = payload.gaps.filter(item =>
+      !q || item.kabupaten.toLowerCase().includes(q) || item.kecamatan.toLowerCase().includes(q)
+    );
+
+    gapKpis.innerHTML =
+      `<span><b>${payload.no_public_count}</b> dari ${payload.total_subdistricts} kecamatan (${fmtNum(payload.no_public_pct)}%) belum memiliki ${activeGapLevel} Negeri</span>`;
+
+    const visible = showAllGaps ? filtered : filtered.slice(0, 15);
+    gapTableBody.replaceChildren();
+
+    if (!visible.length) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td colspan="7" class="table-empty">Tidak ada kecamatan yang cocok dengan filter "${q}".</td>`;
+      gapTableBody.append(tr);
+    } else {
+      visible.forEach((item, idx) => {
+        const tr = document.createElement("tr");
+        const regionParam = encodeURIComponent(fullRegionName(item.kabupaten));
+        tr.innerHTML = `
+          <td>${idx + 1}</td>
+          <td class="table-region">${item.kabupaten}</td>
+          <td>${item.kecamatan}</td>
+          <td><span class="status-pill pill-priority">0 Negeri</span></td>
+          <td>${item.private_schools} Swasta</td>
+          <td><strong>${item.total_pupils.toLocaleString("id-ID")}</strong></td>
+          <td><a class="source-link" href="/dashboard?jenjang=${activeGapLevel}&wilayah=${regionParam}#section-map">Lihat di peta <i class="bi bi-arrow-up-right"></i></a></td>
+        `;
+        gapTableBody.append(tr);
+      });
+    }
+
+    gapShowingInfo.textContent = `Menampilkan ${visible.length} dari ${filtered.length} kecamatan tanpa ${activeGapLevel} Negeri.`;
+    gapShowAllBtn.hidden = filtered.length <= 15 || showAllGaps;
+  }
+
+  gapBtns.forEach(btn => {
+    btn.classList.toggle("is-active", btn.dataset.gapLevel === activeGapLevel);
+    btn.addEventListener("click", () => {
+      activeGapLevel = btn.dataset.gapLevel;
+      showAllGaps = false;
+      gapBtns.forEach(el => el.classList.toggle("is-active", el.dataset.gapLevel === activeGapLevel));
+      renderGaps();
+    });
+  });
+
+  gapFilterInput.addEventListener("input", () => {
+    showAllGaps = false;
+    renderGaps();
+  });
+
+  gapShowAllBtn.addEventListener("click", () => {
+    showAllGaps = true;
+    renderGaps();
+  });
+
+  renderGaps();
+
+  // --- 3. RESEARCH CITATIONS ---
+  const citations = {
+    apa: `EduGraph Jatim. (2026). Dataset Pemerataan Layanan Pendidikan Menengah SMA dan SMK Provinsi Jawa Timur (38 Kabupaten/Kota, Snapshot 6–7 Desember 2026) [Kumpulan data teragregasi dari GeoPortal Dapodik Jawa Timur & Data Induk PTK Kemendikdasmen]. ${window.location.origin}`,
+    bibtex: `@dataset{edugraph_jatim_2026,\n  author    = {{ '{{' }}EduGraph Jatim{{ '}}' }},\n  title     = {Dataset Pemerataan Layanan Pendidikan Menengah SMA dan SMK Jawa Timur},\n  year      = {2026},\n  note      = {Integrasi GeoPortal Dapodik (6 Des 2026) dan Data Induk PTK Kemendikdasmen (7 Des 2026)},\n  url       = {${window.location.origin}}\n}`,
+  };
+
+  let activeCite = "apa";
+  const citeTextEl = document.getElementById("citation-text");
+  const citeTabs = document.querySelectorAll(".cite-tab");
+  const copyBtn = document.getElementById("copy-citation-btn");
+
+  function renderCitation() {
+    citeTextEl.textContent = citations[activeCite];
+  }
+
+  citeTabs.forEach(tab => {
+    tab.addEventListener("click", () => {
+      activeCite = tab.dataset.cite;
+      citeTabs.forEach(el => el.classList.toggle("is-active", el.dataset.cite === activeCite));
+      renderCitation();
+    });
+  });
+
+  copyBtn.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(citations[activeCite]);
+      copyBtn.innerHTML = '<i class="bi bi-check2"></i><span>Tersalin!</span>';
+      setTimeout(() => {
+        copyBtn.innerHTML = '<i class="bi bi-clipboard"></i><span>Salin Sitasi</span>';
+      }, 1800);
+    } catch (_) {
+      const range = document.createRange();
+      range.selectNodeContents(citeTextEl);
+      window.getSelection().removeAllRanges();
+      window.getSelection().addRange(range);
+    }
+  });
+
+  renderCitation();
+})();
+</script>
+{% endblock %}

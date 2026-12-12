@@ -1,0 +1,295 @@
+{% extends 'base.html' %}
+{% block title %}EduGraph Jatim · Portal Data Pemerataan Akses SMA &amp; SMK{% endblock %}
+{% block crumb %}Beranda{% endblock %}
+{% block content %}
+
+<!-- Search-First Editorial Hero with School-Activity Video Background -->
+<section class="portal-hero">
+  <div class="hero-media-bg" aria-hidden="true">
+    <img src="{{ url_for('static', filename='img/hero-edugraph.jpg') }}" alt="" class="hero-media-img">
+    <iframe
+      class="hero-media-video"
+      src="https://www.youtube-nocookie.com/embed/gwhVe4CXyc0?autoplay=1&amp;mute=1&amp;controls=0&amp;loop=1&amp;playlist=gwhVe4CXyc0&amp;start=430&amp;end=438&amp;playsinline=1&amp;rel=0&amp;modestbranding=1"
+      title="Video profil sekolah di Jawa Timur"
+      allow="autoplay; encrypted-media; picture-in-picture"
+      referrerpolicy="strict-origin-when-cross-origin"
+      tabindex="-1"
+    ></iframe>
+  </div>
+  <div class="hero-video-scrim" aria-hidden="true"></div>
+  <div class="portal-hero-inner">
+    <span class="portal-hero-badge">
+      <i class="bi bi-geo-alt-fill"></i>
+      <span>PORTAL DATA PENDIDIKAN · PROVINSI JAWA TIMUR</span>
+    </span>
+    <h1 class="portal-hero-title">
+      Pemerataan Akses <em>SMA &amp; SMK</em><br>
+      Berbasis Bukti di Jawa Timur
+    </h1>
+    <p class="portal-hero-lead">
+      Telusuri kapasitas sekolah, beban murid per guru, serta kesenjangan layanan di 38 kabupaten/kota Jawa Timur
+      untuk mendukung perencanaan kebijakan, riset pendidikan, dan advokasi berbasis bukti.
+    </p>
+
+    <form class="hero-explorer-form" method="get" action="{{ url_for('dashboard') }}" aria-label="Jelajahi data wilayah">
+      <div class="hero-input-group">
+        <label class="visually-hidden" for="hero-region-select">Pilih Kabupaten atau Kota</label>
+        <i class="bi bi-search"></i>
+        <select id="hero-region-select" name="wilayah">
+          <option value="">Semua Wilayah (Provinsi Jawa Timur)</option>
+          {% for item in region_options %}
+          <option value="{{ item }}">{{ item }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="hero-level-group">
+        <label class="visually-hidden" for="hero-level-select">Pilih Jenjang</label>
+        <select id="hero-level-select" name="jenjang">
+          <option value="SMA">Jenjang SMA</option>
+          <option value="SMK">Jenjang SMK</option>
+        </select>
+      </div>
+      <button type="submit" class="hero-submit-btn">
+        <span>Lihat Analisis</span>
+        <i class="bi bi-arrow-right"></i>
+      </button>
+    </form>
+
+    <div class="hero-quick-chips">
+      <span>Akses cepat:</span>
+      <a href="{{ url_for('dashboard', wilayah='Kota Surabaya') }}">Kota Surabaya</a>
+      <a href="{{ url_for('dashboard', wilayah='Kabupaten Malang') }}">Kab. Malang</a>
+      <a href="{{ url_for('dashboard', wilayah='Kabupaten Sidoarjo') }}">Kab. Sidoarjo</a>
+      <a href="{{ url_for('dashboard') }}#section-map" class="chip-accent"><i class="bi bi-geo-alt"></i> Peta 3.683 Sekolah</a>
+      <a href="{{ url_for('studio') }}#simulator"><i class="bi bi-sliders2-vertical"></i> Simulator Kebijakan</a>
+    </div>
+  </div>
+</section>
+
+<!-- Key Figures Strip (UNICEF Data / Data.gov.sg Style) -->
+<section class="kpi-strip" aria-label="Angka kunci Jawa Timur">
+  <article class="kpi-strip-card kpi-strip-highlight">
+    <div class="kpi-strip-top">
+      <span>CAKUPAN WILAYAH</span>
+      <i class="bi bi-geo-alt"></i>
+    </div>
+    <strong>38</strong>
+    <small>Kabupaten &amp; kota teranalisis penuh</small>
+  </article>
+  <article class="kpi-strip-card">
+    <div class="kpi-strip-top">
+      <span>TITIK SEKOLAH</span>
+      <i class="bi bi-buildings"></i>
+    </div>
+    <strong>{{ school_map_points|number }}</strong>
+    <small>SMA &amp; SMK terpetakan di GeoPortal</small>
+  </article>
+  <article class="kpi-strip-card">
+    <div class="kpi-strip-top">
+      <span>PESERTA DIDIK</span>
+      <i class="bi bi-people"></i>
+    </div>
+    <strong>{{ (sma_summary.pupils + smk_summary.pupils)|number }}</strong>
+    <small>Total murid SMA &amp; SMK tercatat</small>
+  </article>
+  <article class="kpi-strip-card">
+    <div class="kpi-strip-top">
+      <span>PRIORITAS TINJAUAN</span>
+      <i class="bi bi-exclamation-diamond"></i>
+    </div>
+    <strong>{{ sma_summary.priority_count + smk_summary.priority_count }}</strong>
+    <small>Profil wilayah dengan 2 indikator di atas acuan</small>
+  </article>
+</section>
+
+<!-- 3 Action Pillars -->
+<section class="portal-section" aria-labelledby="pillars-title">
+  <div class="portal-section-head">
+    <div>
+      <span class="portal-eyebrow">DUKUNGAN KEPUTUSAN BERBASIS BUKTI</span>
+      <h2 id="pillars-title">Mendukung Kebijakan, Riset, dan Advokasi Pendidikan</h2>
+    </div>
+    <p>Selain menyajikan data agregat wilayah, platform ini menyediakan simulasi kapasitas, statistik ketimpangan, dan ringkasan siap cetak.</p>
+  </div>
+
+  <div class="pillar-grid">
+    <article class="pillar-card pillar-policy">
+      <div class="pillar-top">
+        <span class="pillar-badge">01 · PERENCANAAN KEBIJAKAN</span>
+        <i class="bi bi-sliders2-vertical"></i>
+      </div>
+      <h3>Simulator What-If &amp; Deteksi Kecamatan Minim Negeri</h3>
+      <p>
+        Uji dampak penambahan sekolah maupun guru pada kabupaten/kota prioritas, dan temukan kecamatan
+        yang saat ini belum memiliki SMA atau SMK Negeri.
+      </p>
+      <ul class="pillar-points">
+        <li><i class="bi bi-check2-circle"></i> Estimasi kebutuhan minimum sekolah &amp; guru</li>
+        <li><i class="bi bi-check2-circle"></i> Daftar kecamatan tanpa sekolah negeri</li>
+      </ul>
+      <a class="pillar-link" href="{{ url_for('studio') }}#simulator">
+        <span>Buka Simulator Kebijakan</span>
+        <i class="bi bi-arrow-right"></i>
+      </a>
+    </article>
+
+    <article class="pillar-card pillar-research">
+      <div class="pillar-top">
+        <span class="pillar-badge">02 · RISET AKADEMIS</span>
+        <i class="bi bi-mortarboard"></i>
+      </div>
+      <h3>Statistik Ketimpangan &amp; Paket Sitasi Riset</h3>
+      <p>
+        Akses koefisien variasi, rasio wilayah terpadat vs terlonggar, korelasi porsi swasta terhadap beban rasio,
+        serta sitasi ilmiah 1-klik.
+      </p>
+      <ul class="pillar-points">
+        <li><i class="bi bi-check2-circle"></i> Indikator disparitas 38 kabupaten/kota</li>
+        <li><i class="bi bi-check2-circle"></i> Salin sitasi APA 7 &amp; BibTeX + unduh CSV</li>
+      </ul>
+      <a class="pillar-link" href="{{ url_for('studio') }}#riset">
+        <span>Lihat Statistik &amp; Sitasi</span>
+        <i class="bi bi-arrow-right"></i>
+      </a>
+    </article>
+
+    <article class="pillar-card pillar-advocacy">
+      <div class="pillar-top">
+        <span class="pillar-badge">03 · ADVOKASI BERBASIS BUKTI</span>
+        <i class="bi bi-file-earmark-pdf"></i>
+      </div>
+      <h3>Generator Policy Brief 1-Halaman Siap PDF</h3>
+      <p>
+        Susun ringkasan bukti wilayah siap cetak untuk bahan rapat pimpinan daerah, liputan media berbasis data,
+        maupun advokasi publik.
+      </p>
+      <ul class="pillar-points">
+        <li><i class="bi bi-check2-circle"></i> Perbandingan langsung terhadap acuan provinsi</li>
+        <li><i class="bi bi-check2-circle"></i> Tata letak cetak A4 bersih (Print / Save PDF)</li>
+      </ul>
+      <a class="pillar-link" href="{{ url_for('policy_brief') }}">
+        <span>Buat Policy Brief Wilayah</span>
+        <i class="bi bi-arrow-right"></i>
+      </a>
+    </article>
+  </div>
+</section>
+
+<!-- Live SMA vs SMK & Interactive Map Highlight -->
+<section class="portal-section" aria-labelledby="live-overview-title">
+  <div class="portal-section-head">
+    <div>
+      <span class="portal-eyebrow">POTRET DATA AKTIF</span>
+      <h2 id="live-overview-title">Perbandingan Layanan SMA &amp; SMK serta Peta Spasial</h2>
+    </div>
+    <p>Snapshot {{ '6 Des 2026' if dataset_mode == 'geoportal' else '6–7 Des 2026' }} dengan keterlacakan hingga tiap satuan pendidikan.</p>
+  </div>
+
+  <div class="live-compare-grid">
+    <div class="live-levels-stack">
+      <article class="live-level-card">
+        <div class="live-level-head">
+          <div>
+            <span class="live-level-tag tag-sma">JENJANG SMA</span>
+            <h3>Sekolah Menengah Atas</h3>
+          </div>
+          <a href="{{ url_for('dashboard', jenjang='SMA') }}" class="live-level-link">Lihat dashboard <i class="bi bi-arrow-up-right"></i></a>
+        </div>
+        <div class="live-level-stats">
+          <div><strong>{{ sma_summary.schools|number }}</strong><span>Sekolah</span></div>
+          <div><strong>{{ sma_summary.pupils|number }}</strong><span>Murid</span></div>
+          <div><strong>{{ sma_summary.teachers|number if sma_summary.teacher_data_available else '-' }}</strong><span>Guru PTK</span></div>
+          <div><strong>{{ sma_summary.pupils_per_school|decimal }}</strong><span>Murid/sekolah</span></div>
+        </div>
+      </article>
+
+      <article class="live-level-card">
+        <div class="live-level-head">
+          <div>
+            <span class="live-level-tag tag-smk">JENJANG SMK</span>
+            <h3>Sekolah Menengah Kejuruan</h3>
+          </div>
+          <a href="{{ url_for('dashboard', jenjang='SMK') }}" class="live-level-link">Lihat dashboard <i class="bi bi-arrow-up-right"></i></a>
+        </div>
+        <div class="live-level-stats">
+          <div><strong>{{ smk_summary.schools|number }}</strong><span>Sekolah</span></div>
+          <div><strong>{{ smk_summary.pupils|number }}</strong><span>Murid</span></div>
+          <div><strong>{{ smk_summary.teachers|number if smk_summary.teacher_data_available else '-' }}</strong><span>Guru PTK</span></div>
+          <div><strong>{{ smk_summary.pupils_per_school|decimal }}</strong><span>Murid/sekolah</span></div>
+        </div>
+      </article>
+    </div>
+
+    <article class="portal-map-card">
+      <span class="portal-eyebrow">EKSPLORASI SPASIAL &amp; GOOGLE MAPS</span>
+      <h3>Peta Interaktif {{ school_map_points|number }} Titik Sekolah</h3>
+      <p>
+        Cari nama sekolah atau kecamatan secara langsung, lihat pratinjau Google Maps (mode Satelit &amp; Peta) beserta
+        tautan foto &amp; Street View, dan unduh hasilnya dalam format CSV atau GeoJSON.
+      </p>
+      <div class="portal-map-tags">
+        <span><i class="bi bi-search"></i> Pencarian Real-time</span>
+        <span><i class="bi bi-globe-asia-australia"></i> Pratinjau Google Maps</span>
+        <span><i class="bi bi-download"></i> Export CSV / GeoJSON</span>
+      </div>
+      <div class="portal-map-actions">
+        <a href="{{ url_for('dashboard') }}#section-map" class="button-profile-primary">
+          <i class="bi bi-geo-alt"></i>
+          <span>Buka Peta Sekolah</span>
+        </a>
+        <a href="{{ url_for('queries', id=1) }}" class="button-profile-secondary">
+          <i class="bi bi-braces-asterisk"></i>
+          <span>8 Kueri Vital</span>
+        </a>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- Data Transparency & Institutional Profile -->
+<section class="portal-section" aria-labelledby="transparency-title">
+  <div class="about-clean-grid">
+    <article class="about-clean-card">
+      <span class="portal-eyebrow">TENTANG PLATFORM</span>
+      <h2 id="transparency-title">Dirancang untuk Ekosistem Pendidikan Jawa Timur</h2>
+      <p>
+        EduGraph Jatim mengintegrasikan data geospasial satuan pendidikan dengan agregat tenaga pendidik
+        dalam arsitektur Knowledge Graph (Neo4j &amp; Pandas) yang transparan dan mudah diaudit.
+      </p>
+      <div class="audience-pills">
+        <span><i class="bi bi-building"></i> Dinas Pendidikan &amp; Bappeda</span>
+        <span><i class="bi bi-mortarboard"></i> Akademisi &amp; Peneliti</span>
+        <span><i class="bi bi-people"></i> Praktisi &amp; LSM Pendidikan</span>
+        <span><i class="bi bi-newspaper"></i> Jurnalis Data</span>
+      </div>
+      <div class="about-quick-links">
+        <a href="{{ url_for('schema') }}"><i class="bi bi-share"></i> Skema Knowledge Graph</a>
+        <a href="{{ url_for('queries', id=5) }}"><i class="bi bi-diagram-2"></i> Kueri Penalaran Kapasitas</a>
+      </div>
+    </article>
+
+    <article class="about-clean-card">
+      <span class="portal-eyebrow">SUMBER RESMI &amp; METODOLOGI</span>
+      <h3>Keterlacakan Sumber Data</h3>
+      <ul class="source-clean-list">
+        <li>
+          <strong>GeoPortal Pendidikan Jawa Timur (Dapodik)</strong>
+          <span>{{ school_map_points|number }} titik sekolah, status negeri/swasta, akreditasi, dan murid (snapshot {{ map_accessed_on }}).</span>
+        </li>
+        <li>
+          <strong>Data Induk PTK Kemendikdasmen</strong>
+          <span>Agregat guru SMA dan SMK per kabupaten/kota (snapshot 7 Desember 2026) — <a href="{{ teacher_source_url }}" target="_blank" rel="noopener">buka sumber</a>.</span>
+        </li>
+      </ul>
+      <div class="about-disclaimer">
+        <i class="bi bi-info-circle"></i>
+        <p>
+          Rasio, simulasi kapasitas, dan klasifikasi wilayah merupakan <strong>penyaring awal berbasis data</strong>
+          (bukan rekomendasi kebijakan resmi) dan memerlukan validasi lapangan.
+        </p>
+      </div>
+    </article>
+  </div>
+</section>
+
+{% endblock %}

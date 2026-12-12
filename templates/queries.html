@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}Kueri Vital | EduGraph Jatim{% endblock %}
+{% block crumb %}Kueri vital{% endblock %}
+{% block content %}
+<div class="page-heading compact-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span> ANALISIS WILAYAH</div><h1>Kueri vital<br><em>layanan SMA &amp; SMK.</em></h1><p class="heading-copy">Delapan pertanyaan kebijakan, lengkap dengan aturan hitung dan sumber data.</p></div><div class="query-summary"><strong>08</strong><span>kueri vital<br>indikator utama</span></div></div>
+<div class="query-layout">
+  <aside class="query-index"><div class="eyebrow">PILIH PERTANYAAN</div>{% for item in specs %}<a class="query-choice {{ 'selected' if item[0] == selected[0] else '' }}" href="{{ url_for('queries', id=item[0]) }}"><span class="query-number">{{ '%02d'|format(item[0]) }}</span><span class="query-choice-text"><strong>{{ item[2] }}</strong><small>Klaster {{ item[1] }}</small></span><i class="bi bi-arrow-up-right"></i></a>{% endfor %}</aside>
+  <section class="query-result panel">
+    <div class="query-result-top"><div><span class="query-label">KUERI {{ '%02d'|format(selected[0]) }} · KLASTER {{ selected[1] }}</span><h2>{{ selected[2] }}</h2></div><span class="status-pill pill-live-data">{{ 'GEOPORTAL BAWAAN' if dataset_mode == 'geoportal' else 'CSV AKTIF' }}</span></div>
+    <div class="question-box"><span class="question-mark">?</span><div><small>PERTANYAAN</small><p>{{ selected[3] }}</p></div></div>
+    <div class="query-meta-grid"><div><span>RUMUS / LOGIKA</span><strong>{{ selected[4] }}</strong></div><div><span>FILTER</span><strong>{{ selected[5] }}</strong></div></div>
+    <div class="insight-box"><i class="bi bi-lightbulb"></i><div><strong>Insight yang dicari</strong><p>{{ detail.insight }}</p></div></div>
+    {% if selected[0] in (5, 6) and not detail.unavailable %}<div class="benchmark-row"><span>Pembanding provinsi tertimbang</span><strong>{{ detail.benchmarks.murid_per_sekolah|decimal }} murid/sekolah</strong><strong>{{ detail.benchmarks.murid_per_guru|decimal }} murid/guru</strong></div>{% endif %}
+    {% if detail.unavailable %}<div class="query-unavailable"><i class="bi bi-database-exclamation"></i><div><strong>Jumlah guru belum tersedia</strong><p>{{ detail.insight }}</p><a href="{{ teacher_source_url }}" target="_blank" rel="noopener">Buka Data Induk PTK <i class="bi bi-box-arrow-up-right"></i></a></div></div>{% else %}
+    <div class="result-table-wrap"><div class="result-table-heading"><div><div class="eyebrow">HASIL PADA DATA AKTIF · {{ execution_source }}</div><h3>{{ detail.title }}</h3></div><span>{{ rows|length }} wilayah</span></div>
+      <div class="table-responsive"><table class="data-table query-table"><thead><tr>{% if rows %}{% for key in rows[0].keys() %}<th>{{ key.replace('_', ' ')|upper }}</th>{% endfor %}{% endif %}</tr></thead><tbody>
+        {% for item in rows %}<tr>{% for key, value in item.items() %}<td>{% if key == 'url_sumber' and value %}<a class="source-link" href="{{ value }}" target="_blank" rel="noopener">Buka sumber <i class="bi bi-box-arrow-up-right"></i></a>{% elif key == 'kategori' %}<span class="status-pill {{ 'pill-priority' if value == 'Prioritas tinjauan' else 'pill-review' if value == 'Perlu ditinjau' else 'pill-watch' }}">{{ value }}</span>{% elif key in ('nama_wilayah', 'sumber') %}<span class="table-region">{{ value }}</span>{% elif value is number %}{{ value|decimal if key.startswith(('murid_per', 'nilai_acuan', 'porsi_')) else value|number }}{% else %}{{ value }}{% endif %}</td>{% endfor %}</tr>{% endfor %}
+      </tbody></table></div></div>
+    {% endif %}
+    <div class="query-caveat"><i class="bi bi-shield-exclamation"></i><span>Nilai tinggi adalah indikator agregat. Tidak otomatis berarti mutu layanan rendah atau wilayah pasti membutuhkan sekolah baru.</span></div>
+  </section>
+</div>
+{% endblock %}

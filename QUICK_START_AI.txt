@@ -1,0 +1,148 @@
+═══════════════════════════════════════════════════════════
+   🤖 SETUP AI ASSISTANT - LANGKAH SUPER CEPAT
+═══════════════════════════════════════════════════════════
+
+STATUS SAAT INI:
+✅ Website sudah jalan di http://127.0.0.1:5000
+✅ AI Assistant widget sudah ter-code di website
+✅ Icon robot akan muncul di kanan bawah (setelah Ollama jalan)
+
+YANG PERLU DILAKUKAN:
+❌ Install Ollama
+❌ Download model Qwen
+
+═══════════════════════════════════════════════════════════
+
+🚀 STEP 1: INSTALL OLLAMA (2 MENIT)
+═══════════════════════════════════════════════════════════
+
+1. Buka browser
+2. Ketik: https://ollama.com/download/windows
+3. Klik tombol biru "Download for Windows"
+4. Tunggu download OllamaSetup.exe selesai
+5. Double-click OllamaSetup.exe
+6. Klik Next → Next → Install
+7. Selesai! Ollama akan jalan otomatis
+
+CARA CEK BERHASIL:
+- Buka PowerShell (klik Start → ketik "PowerShell")
+- Ketik: curl http://localhost:11434
+- Tekan Enter
+- Harus muncul: "Ollama is running"
+
+═══════════════════════════════════════════════════════════
+
+🧠 STEP 2: DOWNLOAD MODEL QWEN (5 MENIT)
+═══════════════════════════════════════════════════════════
+
+1. Buka PowerShell (klik Start → ketik "PowerShell")
+2. Copy command ini (Ctrl+C):
+
+   ollama pull qwen2.5:3b
+
+3. Paste di PowerShell (klik kanan atau Ctrl+V)
+4. Tekan Enter
+5. Tunggu download (akan muncul progress bar)
+6. Selesai!
+
+SIZE: 2 GB (cocok untuk laptop biasa)
+RAM: Minimal 8GB
+
+CARA CEK BERHASIL:
+- Di PowerShell, ketik: ollama list
+- Tekan Enter
+- Harus muncul: qwen2.5:3b    (dengan size ~2.0 GB)
+
+═══════════════════════════════════════════════════════════
+
+🎯 STEP 3: TEST AI ASSISTANT
+═══════════════════════════════════════════════════════════
+
+1. Buka browser
+2. Ketik: http://127.0.0.1:5000
+3. Lihat KANAN BAWAH website
+4. Klik ICON ROBOT BIRU 🤖
+5. Chat panel akan muncul
+6. Ketik: "Halo"
+7. Tekan Enter atau klik tombol Send
+8. AI akan balas dalam 5-10 detik
+
+PERTANYAAN UNTUK DICOBA:
+- "Bagaimana cara menggunakan dashboard?"
+- "Jelaskan metode klasifikasi wilayah"
+- "Bagaimana cara export data peta?"
+- "Apa itu rule-based reasoning?"
+
+═══════════════════════════════════════════════════════════
+
+❌ TROUBLESHOOTING
+═══════════════════════════════════════════════════════════
+
+MASALAH 1: Icon robot tidak muncul
+SOLUSI:
+- Hard refresh browser: Ctrl + Shift + R (Windows)
+- Atau Ctrl + F5
+
+MASALAH 2: "Ollama tidak terhubung"
+SOLUSI:
+- Buka PowerShell
+- Ketik: ollama serve
+- Biarkan PowerShell tetap terbuka
+- Refresh browser
+
+MASALAH 3: AI tidak respon / loading terus
+SOLUSI:
+- Tunggu 10-20 detik (pertama kali selalu lama)
+- Message kedua akan lebih cepat
+- Jika masih lama, restart Ollama:
+  * Buka Task Manager (Ctrl+Shift+Esc)
+  * Cari "ollama" → End Task
+  * Jalankan lagi: ollama serve
+
+MASALAH 4: Model not found
+SOLUSI:
+- Pull model lagi: ollama pull qwen2.5:3b
+- Tunggu selesai
+- Refresh browser
+
+═══════════════════════════════════════════════════════════
+
+📋 CHECKLIST SEBELUM TANYA KE SAYA LAGI
+═══════════════════════════════════════════════════════════
+
+Pastikan sudah:
+[ ] Install Ollama (check: ollama list di PowerShell)
+[ ] Download model qwen2.5:3b (check: ollama list harus ada)
+[ ] Ollama running (check: curl http://localhost:11434)
+[ ] Website dibuka: http://127.0.0.1:5000
+[ ] Browser di-refresh: Ctrl+Shift+R
+[ ] Tunggu 10-20 detik setelah kirim message pertama
+
+═══════════════════════════════════════════════════════════
+
+🆘 JIKA MASIH BELUM BISA
+═══════════════════════════════════════════════════════════
+
+Kirim OUTPUT dari command ini:
+
+1. ollama list
+2. curl http://localhost:11434
+3. curl http://127.0.0.1:5000/health
+
+Copy SEMUA output dan kirim ke saya!
+
+═══════════════════════════════════════════════════════════
+
+🎉 SELAMAT MENGGUNAKAN AI ASSISTANT!
+═══════════════════════════════════════════════════════════
+
+Website: http://127.0.0.1:5000
+Icon AI: Kanan bawah (robot biru)
+Model: Qwen 2.5 (3B parameters)
+Provider: Ollama (local LLM)
+
+TIPS:
+- Message pertama selalu lama (10-20 detik) → normal!
+- Message kedua dan seterusnya lebih cepat
+- Tutup aplikasi lain jika lambat
+- Gunakan bahasa Indonesia untuk hasil lebih baik
